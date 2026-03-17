@@ -67,3 +67,45 @@ export const auth = {
       body: JSON.stringify(body),
     }),
 };
+
+// ─── GitHub ───────────────────────────────────────────────────────────────────
+
+export interface GithubConnection {
+  github_username: string;
+  scopes: string[];
+  connected_at: string;
+  last_fetched_at: string | null;
+}
+
+export interface GithubStatusResponse {
+  connected: false;
+  connection?: undefined;
+}
+
+export interface GithubStatusConnected {
+  connected: true;
+  connection: GithubConnection;
+}
+
+function bearer(token: string): HeadersInit {
+  return { Authorization: `Bearer ${token}` };
+}
+
+export const github = {
+  status: (token: string) =>
+    request<GithubStatusResponse | GithubStatusConnected>("/github/status", {
+      headers: bearer(token),
+    }),
+
+  connectStart: (token: string) =>
+    request<{ url: string }>("/github/connect/start", {
+      method: "POST",
+      headers: bearer(token),
+    }),
+
+  sync: (token: string) =>
+    request<{ queued: boolean }>("/github/sync", {
+      method: "POST",
+      headers: bearer(token),
+    }),
+};

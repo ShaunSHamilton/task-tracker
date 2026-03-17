@@ -1,5 +1,12 @@
 use anyhow::Context;
+use apalis::prelude::{Monitor, WorkerBuilder, WorkerFactoryFn};
+use apalis_redis::RedisStorage;
 use tracing::info;
+
+mod github;
+mod jobs;
+
+use shared::jobs::github_sync::GithubSyncJob;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -20,20 +27,28 @@ async fn main() -> anyhow::Result<()> {
         .await
         .context("connecting to database")?;
 
-    // Run migrations (worker also runs migrations so it can start independently)
     sqlx::migrate!("../migrations")
         .run(&pool)
         .await
         .context("running migrations")?;
 
+    let redis_conn = apalis_redis::connect(config.redis_url.clone())
+        .await
+        .context("connecting to Redis")?;
+    let storage = RedisStorage::<GithubSyncJob>::new(redis_conn);
+
     info!(env = %config.app_env, "starting worker");
 
-    // Job processors will be registered here in Phase 2+
-    // e.g. apalis::WorkerBuilder::new(storage).build_fn(handle_job).run().await
-
-    // Keep alive until signal
-    tokio::signal::ctrl_c().await.context("waiting for signal")?;
-    info!("shutting down worker");
+    Monitor::new()
+        .register(
+            WorkerBuilder::new("github-sync-worker")
+                .data(pool.clone())
+                .backend(storage)
+                .build_fn(jobs::github_sync::handle),
+        )
+        .run()
+        .await
+        .context("running worker monitor")?;
 
     Ok(())
 }

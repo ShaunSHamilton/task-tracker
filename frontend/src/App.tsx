@@ -4,10 +4,7 @@ import { LoginPage } from "@/pages/login";
 import { RegisterPage } from "@/pages/register";
 import { ForgotPasswordPage } from "@/pages/forgot-password";
 import { AuthCallbackPage } from "@/pages/auth-callback";
-
-function Dashboard() {
-  return <div className="p-8 text-xl font-semibold">Dashboard (Phase 2+)</div>;
-}
+import { DashboardPage } from "@/pages/dashboard";
 
 export default function App() {
   return (
@@ -20,7 +17,7 @@ export default function App() {
 
       {/* Protected */}
       <Route element={<ProtectedRoute />}>
-        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
       </Route>
 
       {/* Default */}

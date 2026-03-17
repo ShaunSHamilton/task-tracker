@@ -32,12 +32,12 @@
 
 **Goal:** A connected user's GitHub activity is queryable from the database.
 
-- [ ] GitHub REST API client (commits, PRs, PR reviews, PR comments, issues, issue comments)
-- [ ] Event normalization layer: raw GitHub JSON → typed `github_events` rows
-- [ ] Deduplication via `github_event_id`
-- [ ] `GithubSyncJob` via apalis: resumable with `last_fetched_at` cursor, exponential backoff on 429
-- [ ] `POST /github/sync` endpoint: enqueues sync job, returns job status
-- [ ] Frontend: "Connect GitHub" flow, sync status indicator
+- [x] GitHub REST API client (commits, PRs, PR reviews, PR comments, issues, issue comments)
+- [x] Event normalization layer: raw GitHub JSON → typed `github_events` rows
+- [x] Deduplication via `github_event_id`
+- [x] `GithubSyncJob` via apalis: resumable with `last_fetched_at` cursor, exponential backoff on 429
+- [x] `POST /github/sync` endpoint: enqueues sync job, returns job status
+- [x] Frontend: "Connect GitHub" flow, sync status indicator
 
 ---
 
