@@ -1,0 +1,126 @@
+name: task-tracker
+region: nyc
+
+services:
+  - name: api
+    image:
+      registry_type: DOCR
+      registry: task-tracker
+      repository: api
+      tag: staging
+    http_port: 8080
+    health_check:
+      http_path: /health
+      initial_delay_seconds: 10
+    routes:
+      - path: /
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    min_instance_count: 1
+    max_instance_count: 3
+    envs:
+      - key: DATABASE_URL
+        scope: RUN_TIME
+        type: SECRET
+      - key: REDIS_URL
+        scope: RUN_TIME
+        type: SECRET
+      - key: JWT_SECRET
+        scope: RUN_TIME
+        type: SECRET
+      - key: APP_ENV
+        scope: RUN_TIME
+        value: production
+      - key: API_PORT
+        scope: RUN_TIME
+        value: "8080"
+      - key: APP_BASE_URL
+        scope: RUN_TIME
+        type: SECRET
+      - key: FRONTEND_BASE_URL
+        scope: RUN_TIME
+        type: SECRET
+      - key: GITHUB_CLIENT_ID
+        scope: RUN_TIME
+        type: SECRET
+      - key: GITHUB_CLIENT_SECRET
+        scope: RUN_TIME
+        type: SECRET
+      - key: GOOGLE_CLIENT_ID
+        scope: RUN_TIME
+        type: SECRET
+      - key: GOOGLE_CLIENT_SECRET
+        scope: RUN_TIME
+        type: SECRET
+      - key: ANTHROPIC_API_KEY
+        scope: RUN_TIME
+        type: SECRET
+      - key: DO_SPACES_KEY
+        scope: RUN_TIME
+        type: SECRET
+      - key: DO_SPACES_SECRET
+        scope: RUN_TIME
+        type: SECRET
+      - key: DO_SPACES_BUCKET
+        scope: RUN_TIME
+        type: SECRET
+      - key: DO_SPACES_ENDPOINT
+        scope: RUN_TIME
+        type: SECRET
+      - key: GOTENBERG_URL
+        scope: RUN_TIME
+        value: http://gotenberg:3000
+
+  - name: gotenberg
+    image:
+      registry_type: DOCKER_HUB
+      registry: gotenberg
+      repository: gotenberg
+      tag: "8"
+    http_port: 3000
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    min_instance_count: 1
+    max_instance_count: 1
+    # No public route — internal only, accessed via http://gotenberg:3000
+
+workers:
+  - name: worker
+    image:
+      registry_type: DOCR
+      registry: task-tracker
+      repository: worker
+      tag: staging
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    min_instance_count: 1
+    max_instance_count: 2
+    envs:
+      - key: DATABASE_URL
+        scope: RUN_TIME
+        type: SECRET
+      - key: REDIS_URL
+        scope: RUN_TIME
+        type: SECRET
+      - key: APP_ENV
+        scope: RUN_TIME
+        value: production
+      - key: ANTHROPIC_API_KEY
+        scope: RUN_TIME
+        type: SECRET
+      - key: GOTENBERG_URL
+        scope: RUN_TIME
+        value: http://gotenberg:3000
+      - key: DO_SPACES_KEY
+        scope: RUN_TIME
+        type: SECRET
+      - key: DO_SPACES_SECRET
+        scope: RUN_TIME
+        type: SECRET
+      - key: DO_SPACES_BUCKET
+        scope: RUN_TIME
+        type: SECRET
+      - key: DO_SPACES_ENDPOINT
+        scope: RUN_TIME
+        type: SECRET
+
+# Databases are provisioned separately as DO Managed Databases.
+# Set DATABASE_URL and REDIS_URL secrets via: doctl apps update <app-id> --spec .do/app.yaml
+# or through the DO control panel after first deploy.

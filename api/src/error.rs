@@ -18,6 +18,32 @@ impl From<AppError> for ApiError {
     }
 }
 
+impl From<sqlx::Error> for ApiError {
+    fn from(e: sqlx::Error) -> Self {
+        ApiError(AppError::Database(e))
+    }
+}
+
+impl From<anyhow::Error> for ApiError {
+    fn from(e: anyhow::Error) -> Self {
+        ApiError(AppError::Internal(e))
+    }
+}
+
+impl From<argon2::password_hash::Error> for ApiError {
+    fn from(e: argon2::password_hash::Error) -> Self {
+        tracing::error!(error = %e, "password hash error");
+        ApiError(AppError::Internal(anyhow::anyhow!("password error")))
+    }
+}
+
+impl From<reqwest::Error> for ApiError {
+    fn from(e: reqwest::Error) -> Self {
+        tracing::error!(error = %e, "http client error");
+        ApiError(AppError::Internal(anyhow::anyhow!("upstream request failed")))
+    }
+}
+
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         let (status, message) = match &self.0 {

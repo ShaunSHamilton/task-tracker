@@ -8,7 +8,7 @@ async fn main() -> anyhow::Result<()> {
     let subscriber = tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "worker=debug,core=debug".into()),
+                .unwrap_or_else(|_| "worker=debug,shared=debug".into()),
         )
         .json()
         .finish();

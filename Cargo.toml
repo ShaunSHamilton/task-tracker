@@ -42,3 +42,6 @@ apalis-redis = "0.7"
 
 # Config
 dotenvy = "0.15"
+
+# Utils
+urlencoding = "2"

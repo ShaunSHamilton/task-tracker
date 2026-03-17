@@ -25,6 +25,10 @@ pub struct Config {
 
     // Services
     pub gotenberg_url: String,
+
+    // URLs
+    pub app_base_url: String,
+    pub frontend_base_url: String,
 }
 
 impl Config {
@@ -53,6 +57,11 @@ impl Config {
 
             gotenberg_url: std::env::var("GOTENBERG_URL")
                 .unwrap_or_else(|_| "http://localhost:3000".into()),
+
+            app_base_url: std::env::var("APP_BASE_URL")
+                .unwrap_or_else(|_| "http://localhost:8080".into()),
+            frontend_base_url: std::env::var("FRONTEND_BASE_URL")
+                .unwrap_or_else(|_| "http://localhost:5173".into()),
         })
     }
 

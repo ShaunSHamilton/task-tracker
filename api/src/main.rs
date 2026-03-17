@@ -3,8 +3,10 @@ use std::net::SocketAddr;
 use tracing::info;
 
 mod error;
+mod middleware;
 mod router;
 mod routes;
+mod utils;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -15,7 +17,7 @@ async fn main() -> anyhow::Result<()> {
     let subscriber = tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "api=debug,core=debug,tower_http=debug".into()),
+                .unwrap_or_else(|_| "api=debug,shared=debug,tower_http=debug".into()),
         )
         .json()
         .finish();

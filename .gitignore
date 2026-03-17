@@ -23,8 +23,5 @@ frontend/.vite/
 .DS_Store
 Thumbs.db
 
-# DO App Platform
-.do/
-
 # Logs
 *.log

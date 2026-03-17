@@ -4,13 +4,13 @@
 
 **Goal:** Everything compiles, deploys, and is observable before any features.
 
-- [ ] Monorepo structure: Cargo workspace (`api` + `worker` crates) + `frontend/` (Vite)
-- [ ] Docker Compose for local dev: Postgres, Redis, API, Gotenberg
-- [ ] Axum server skeleton: health check endpoint, error handling middleware, structured logging (`tracing`)
-- [ ] sqlx migrations setup; initial schema (users table)
-- [ ] GitHub Actions CI: lint (`clippy`, `eslint`), test, Docker build
-- [ ] DO App Platform spec: staging deploys from `main`, production deploys from version tags
-- [ ] Environment configuration: `.env.example`, secrets wired through DO App Platform env vars
+- [x] Monorepo structure: Cargo workspace (`shared` + `api` + `worker` crates) + `frontend/` (Vite)
+- [x] Docker Compose for local dev: Postgres, Redis, API, Gotenberg
+- [x] Axum server skeleton: health check endpoint, error handling middleware, structured logging (`tracing`)
+- [x] sqlx migrations setup; initial schema (users table)
+- [x] GitHub Actions CI: lint (`clippy`, `eslint`), test, Docker build
+- [x] DO App Platform spec: staging deploys from `master`, production deploys from version tags
+- [x] Environment configuration: `.env.example`, secrets wired through DO App Platform env vars
 
 ---
 
@@ -18,13 +18,13 @@
 
 **Goal:** Users can create accounts and log in.
 
-- [ ] Email + password registration and login
-- [ ] JWT access tokens + refresh tokens
-- [ ] Google OAuth login
-- [ ] GitHub OAuth — account connection (separate from login; links GitHub identity to existing account)
-- [ ] Password reset flow (generate token, mailto: link for MVP)
-- [ ] Frontend: register, login, forgot password pages
-- [ ] Frontend: protected route wrapper, auth context
+- [x] Email + password registration and login
+- [x] JWT access tokens + refresh tokens
+- [x] Google OAuth login
+- [x] GitHub OAuth — account connection (separate from login; links GitHub identity to existing account)
+- [x] Password reset flow (generate token, mailto: link for MVP)
+- [x] Frontend: register, login, forgot password pages
+- [x] Frontend: protected route wrapper, auth context
 
 ---
 

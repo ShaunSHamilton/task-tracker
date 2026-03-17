@@ -24,3 +24,4 @@ chrono = { workspace = true }
 apalis = { workspace = true }
 apalis-redis = { workspace = true }
 dotenvy = { workspace = true }
+urlencoding = { workspace = true }
