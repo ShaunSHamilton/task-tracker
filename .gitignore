@@ -1,0 +1,30 @@
+# Rust
+target/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# sqlx
+.sqlx/
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# DO App Platform
+.do/
+
+# Logs
+*.log

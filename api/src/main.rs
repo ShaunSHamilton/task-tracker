@@ -1,0 +1,53 @@
+use anyhow::Context;
+use std::net::SocketAddr;
+use tracing::info;
+
+mod error;
+mod router;
+mod routes;
+
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    // Load .env in non-production environments
+    let _ = dotenvy::dotenv();
+
+    // Initialise tracing
+    let subscriber = tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| "api=debug,core=debug,tower_http=debug".into()),
+        )
+        .json()
+        .finish();
+    tracing::subscriber::set_global_default(subscriber).context("setting tracing subscriber")?;
+
+    // Load config
+    let config = shared::config::Config::from_env().context("loading config")?;
+    let port = config.api_port;
+
+    // Connect to database
+    let pool = shared::db::connect(&config.database_url)
+        .await
+        .context("connecting to database")?;
+
+    // Run migrations
+    sqlx::migrate!("../migrations")
+        .run(&pool)
+        .await
+        .context("running migrations")?;
+
+    info!(env = %config.app_env, "starting api");
+
+    let app = router::build(pool, config);
+    let addr = SocketAddr::from(([0, 0, 0, 0], port));
+
+    let listener = tokio::net::TcpListener::bind(addr)
+        .await
+        .context("binding listener")?;
+
+    info!(%addr, "listening");
+
+    axum::serve(listener, app).await.context("serving")?;
+
+    Ok(())
+}
