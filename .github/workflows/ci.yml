@@ -41,8 +41,10 @@ jobs:
       DO_SPACES_KEY: placeholder
       DO_SPACES_SECRET: placeholder
       DO_SPACES_BUCKET: placeholder
-      DO_SPACES_ENDPOINT: placeholder
+      DO_SPACES_ENDPOINT: http://localhost
       ANTHROPIC_API_KEY: placeholder
+      POSTMARK_API_KEY: ""
+      FROM_EMAIL: ""
       APP_BASE_URL: http://localhost:8080
       FRONTEND_BASE_URL: http://localhost:5173
     steps:
@@ -93,6 +95,126 @@ jobs:
 
       - name: Build
         run: bun run build
+
+  e2e:
+    name: E2E (Playwright)
+    runs-on: ubuntu-latest
+    needs: [rust, frontend]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: task_tracker
+          POSTGRES_PASSWORD: task_tracker
+          POSTGRES_DB: task_tracker_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgres://task_tracker:task_tracker@localhost:5432/task_tracker_e2e
+      REDIS_URL: redis://localhost:6379
+      JWT_SECRET: e2e-test-secret
+      APP_ENV: test
+      API_PORT: "8080"
+      GITHUB_CLIENT_ID: placeholder
+      GITHUB_CLIENT_SECRET: placeholder
+      GOOGLE_CLIENT_ID: placeholder
+      GOOGLE_CLIENT_SECRET: placeholder
+      DO_SPACES_KEY: placeholder
+      DO_SPACES_SECRET: placeholder
+      DO_SPACES_BUCKET: placeholder
+      DO_SPACES_ENDPOINT: http://localhost
+      ANTHROPIC_API_KEY: placeholder
+      POSTMARK_API_KEY: ""
+      FROM_EMAIL: ""
+      APP_BASE_URL: http://localhost:8080
+      FRONTEND_BASE_URL: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install sqlx-cli
+        run: cargo install sqlx-cli --no-default-features --features postgres --locked
+
+      - name: Run migrations
+        run: sqlx migrate run
+
+      - name: Build API
+        run: cargo build --bin api
+
+      - name: Start API
+        run: ./target/debug/api &
+
+      - name: Wait for API
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8080/health; then
+              echo "API is up"
+              break
+            fi
+            echo "Waiting for API ($i/30)..."
+            sleep 2
+          done
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: bun install --frozen-lockfile
+
+      - name: Build frontend
+        working-directory: frontend
+        run: bun run build
+
+      - name: Install Playwright browsers
+        working-directory: frontend
+        run: bunx playwright install chromium --with-deps
+
+      - name: Start frontend preview server
+        working-directory: frontend
+        run: bun run preview --port 5173 &
+
+      - name: Wait for frontend
+        run: |
+          for i in $(seq 1 15); do
+            if curl -sf http://localhost:5173; then
+              echo "Frontend is up"
+              break
+            fi
+            sleep 2
+          done
+
+      - name: Run Playwright tests
+        working-directory: frontend
+        run: CI=true BASE_URL=http://localhost:5173 bunx playwright test
+
+      - name: Upload test report
+        uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
 
   publish:
     name: Build & push to DOCR

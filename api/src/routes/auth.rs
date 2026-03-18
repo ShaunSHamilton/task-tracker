@@ -63,8 +63,18 @@ pub async fn register(
     State(state): State<AppState>,
     Json(req): Json<RegisterRequest>,
 ) -> Result<impl IntoResponse, ApiError> {
-    if req.password.len() < 8 {
-        return Err(AppError::BadRequest("password must be at least 8 characters".into()).into());
+    let email = req.email.trim().to_lowercase();
+    if !email.contains('@') || email.len() > 254 {
+        return Err(AppError::BadRequest("invalid email address".into()).into());
+    }
+    let display_name = req.display_name.trim().to_owned();
+    if display_name.is_empty() || display_name.len() > 100 {
+        return Err(AppError::BadRequest("display_name must be 1–100 characters".into()).into());
+    }
+    if req.password.len() < 8 || req.password.len() > 128 {
+        return Err(
+            AppError::BadRequest("password must be 8–128 characters".into()).into(),
+        );
     }
 
     let password_hash = password::hash(&req.password)?;
@@ -74,9 +84,9 @@ pub async fn register(
          VALUES ($1, $2, $3)
          RETURNING *",
     )
-    .bind(req.email.to_lowercase().trim().to_string())
+    .bind(&email)
     .bind(&password_hash)
-    .bind(req.display_name.trim().to_string())
+    .bind(&display_name)
     .fetch_one(&state.db)
     .await
     .map_err(|e| match e {

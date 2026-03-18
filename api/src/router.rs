@@ -1,20 +1,29 @@
 use apalis_redis::RedisStorage;
 use axum::{
+    http::{HeaderName, HeaderValue},
+    middleware,
     routing::{get, post},
-    Router,
+    Extension, Router,
 };
 use reqwest::Client;
 use sqlx::PgPool;
 use tower_http::{
     cors::{Any, CorsLayer},
+    set_header::SetResponseHeaderLayer,
     trace::TraceLayer,
 };
 
-use crate::routes::{auth, github, health, oauth, orgs, reports, share};
+use crate::routes::{auth, exports, github, health, oauth, orgs, reports, share};
 use shared::{
     config::Config,
-    jobs::{github_sync::GithubSyncJob, report_generation::ReportGenerationJob},
+    jobs::{
+        github_sync::GithubSyncJob,
+        pdf_export::PdfExportJob,
+        report_generation::ReportGenerationJob,
+    },
 };
+
+use crate::middleware::rate_limit;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -23,6 +32,7 @@ pub struct AppState {
     pub http: Client,
     pub github_sync_queue: RedisStorage<GithubSyncJob>,
     pub report_queue: RedisStorage<ReportGenerationJob>,
+    pub pdf_export_queue: RedisStorage<PdfExportJob>,
 }
 
 pub fn build(
@@ -30,6 +40,7 @@ pub fn build(
     config: Config,
     github_sync_queue: RedisStorage<GithubSyncJob>,
     report_queue: RedisStorage<ReportGenerationJob>,
+    pdf_export_queue: RedisStorage<PdfExportJob>,
 ) -> Router {
     let state = AppState {
         db,
@@ -37,7 +48,10 @@ pub fn build(
         http: Client::new(),
         github_sync_queue,
         report_queue,
+        pdf_export_queue,
     };
+
+    let limiter = std::sync::Arc::new(rate_limit::new_limiter(30));
 
     let cors = CorsLayer::new()
         .allow_origin(Any)
@@ -69,15 +83,35 @@ pub fn build(
         .route("/reports", post(reports::create).get(reports::list))
         .route("/reports/:id", get(reports::get))
         .route("/reports/:id/share", post(reports::share))
+        .route("/reports/:id/export/pdf", post(exports::create_pdf_export).get(exports::get_pdf_export))
         // Organisations
         .route("/orgs", post(orgs::create).get(orgs::list))
         .route("/orgs/:slug", get(orgs::detail))
         .route("/orgs/:slug/invites", post(orgs::invite))
         .route("/orgs/:slug/reports", get(orgs::list_reports))
-        // Invite accept — literal "invites" segment takes precedence over :slug
         .route("/orgs/invites/:token/accept", post(orgs::accept_invite))
         // Public share (no auth)
         .route("/share/:token", get(share::public_report))
+        // Rate limiting
+        .layer(middleware::from_fn(rate_limit::rate_limit))
+        .layer(Extension(limiter))
+        // Security headers
+        .layer(SetResponseHeaderLayer::if_not_present(
+            HeaderName::from_static("x-content-type-options"),
+            HeaderValue::from_static("nosniff"),
+        ))
+        .layer(SetResponseHeaderLayer::if_not_present(
+            HeaderName::from_static("x-frame-options"),
+            HeaderValue::from_static("SAMEORIGIN"),
+        ))
+        .layer(SetResponseHeaderLayer::if_not_present(
+            HeaderName::from_static("referrer-policy"),
+            HeaderValue::from_static("strict-origin-when-cross-origin"),
+        ))
+        .layer(SetResponseHeaderLayer::if_not_present(
+            HeaderName::from_static("x-xss-protection"),
+            HeaderValue::from_static("1; mode=block"),
+        ))
         .layer(TraceLayer::new_for_http())
         .layer(cors)
         .with_state(state)

@@ -38,6 +38,14 @@ pub async fn create(
     if req.period_end < req.period_start {
         return Err(AppError::BadRequest("period_end must be >= period_start".into()).into());
     }
+    if let Some(ref instructions) = req.custom_instructions {
+        if instructions.len() > 5000 {
+            return Err(AppError::BadRequest(
+                "custom_instructions must be ≤ 5000 characters".into(),
+            )
+            .into());
+        }
+    }
 
     // If org_ids supplied, verify the user is actually a member of each org
     if let Some(ref ids) = req.org_ids {

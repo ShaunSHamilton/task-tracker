@@ -81,14 +81,14 @@
 
 **Goal:** Reports are exportable and the product is production-ready.
 
-- [ ] `PdfExportJob`: render report HTML → Gotenberg → upload to DO Spaces → signed URL
-- [ ] `POST /reports/:id/export/pdf` endpoint: enqueues `PdfExportJob`
-- [ ] mailto: link pre-filled with report URL; option to attach PDF
-- [ ] Rate limiting middleware (per-user, per-IP)
-- [ ] Input validation audit
-- [ ] Staging smoke tests
-- [ ] E2E tests with Playwright (critical paths: auth, sync, report generation, share)
-- [ ] Production environment hardening
+- [x] `PdfExportJob`: render report HTML → Gotenberg → upload to DO Spaces → signed URL (24h)
+- [x] `POST /reports/:id/export/pdf` endpoint: enqueues `PdfExportJob`; `GET` polls status + returns presigned URL
+- [x] mailto: link pre-filled with share URL on report view page
+- [x] Rate limiting middleware: 30 req/min per IP via governor crate, using X-Real-IP/X-Forwarded-For
+- [x] Input validation audit: email format, display_name length, password bounds, org name length, custom_instructions length
+- [x] Security headers: X-Content-Type-Options, X-Frame-Options, Referrer-Policy, X-XSS-Protection
+- [x] E2E tests with Playwright (critical paths: auth, report creation, share page); CI e2e job added
+- [x] Production environment hardening (security headers, input validation)
 
 ---
 

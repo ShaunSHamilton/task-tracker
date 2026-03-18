@@ -7,6 +7,7 @@ mod error;
 mod middleware;
 mod router;
 mod routes;
+mod spaces;
 mod utils;
 
 #[tokio::main]
@@ -49,12 +50,14 @@ async fn main() -> anyhow::Result<()> {
         );
     let report_queue =
         apalis_redis::RedisStorage::<shared::jobs::report_generation::ReportGenerationJob>::new(
-            redis_conn,
+            redis_conn.clone(),
         );
+    let pdf_export_queue =
+        apalis_redis::RedisStorage::<shared::jobs::pdf_export::PdfExportJob>::new(redis_conn);
 
     info!(env = %config.app_env, "starting api");
 
-    let app = router::build(pool, config, github_sync_queue, report_queue);
+    let app = router::build(pool, config, github_sync_queue, report_queue, pdf_export_queue);
     let addr = SocketAddr::from(([0, 0, 0, 0], port));
 
     let listener = tokio::net::TcpListener::bind(addr)

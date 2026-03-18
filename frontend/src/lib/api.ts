@@ -140,7 +140,26 @@ export const reports = {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
     }),
+
+  exportPdf: (token: string, id: string) =>
+    request<PdfExport>(`/reports/${id}/export/pdf`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  getExport: (token: string, id: string) =>
+    request<PdfExport>(`/reports/${id}/export/pdf`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
 };
+
+export interface PdfExport {
+  id: string;
+  status: "pending" | "completed" | "failed";
+  download_url: string | null;
+  error_message?: string | null;
+  created_at: string;
+}
 
 // ─── Orgs ─────────────────────────────────────────────────────────────────────
 

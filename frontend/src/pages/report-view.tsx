@@ -20,7 +20,6 @@ export function ReportViewPage() {
     queryKey: ["reports", id],
     queryFn: () => reports.get(accessToken!, id!),
     enabled: !!accessToken && !!id,
-    // Poll while the report is still being generated
     refetchInterval: (query) => {
       const status = query.state.data?.status;
       return status === "pending" || status === "generating"
@@ -29,11 +28,28 @@ export function ReportViewPage() {
     },
   });
 
+  // PDF export polling
+  const {
+    data: exportData,
+    refetch: refetchExport,
+  } = useQuery({
+    queryKey: ["reports", id, "export"],
+    queryFn: () => reports.getExport(accessToken!, id!),
+    enabled: false, // started manually
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === "pending" ? POLL_INTERVAL_MS : false;
+    },
+  });
+
   const shareMutation = useMutation({
     mutationFn: () => reports.share(accessToken!, id!),
-    onSuccess: (data) => {
-      setShareUrl(data.url);
-    },
+    onSuccess: (data) => setShareUrl(data.url),
+  });
+
+  const exportMutation = useMutation({
+    mutationFn: () => reports.exportPdf(accessToken!, id!),
+    onSuccess: () => refetchExport(),
   });
 
   async function handleCopy() {
@@ -42,6 +58,10 @@ export function ReportViewPage() {
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
+
+  const mailtoHref = shareUrl
+    ? `mailto:?subject=${encodeURIComponent(report?.title ?? "Activity report")}&body=${encodeURIComponent(`Here is my activity report:\n${shareUrl}`)}`
+    : undefined;
 
   return (
     <div className="min-h-screen p-8">
@@ -61,33 +81,63 @@ export function ReportViewPage() {
                   {report.period_start} – {report.period_end}
                 </p>
               </div>
+
               {report.status === "completed" && (
-                <div className="flex items-center gap-2 shrink-0">
-                  {shareUrl ? (
-                    <>
-                      <code className="text-muted-foreground text-xs font-mono truncate max-w-48">
-                        {shareUrl}
-                      </code>
-                      <Button variant="outline" size="sm" onClick={handleCopy}>
-                        {copied ? "Copied!" : "Copy"}
+                <div className="flex flex-col items-end gap-2 shrink-0">
+                  {/* Share */}
+                  <div className="flex items-center gap-2">
+                    {shareUrl ? (
+                      <>
+                        <code className="text-muted-foreground text-xs font-mono truncate max-w-40">
+                          {shareUrl}
+                        </code>
+                        <Button variant="outline" size="sm" onClick={handleCopy}>
+                          {copied ? "Copied!" : "Copy"}
+                        </Button>
+                        {mailtoHref && (
+                          <a href={mailtoHref}>
+                            <Button variant="outline" size="sm">Email</Button>
+                          </a>
+                        )}
+                      </>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => shareMutation.mutate()}
+                        disabled={shareMutation.isPending}
+                      >
+                        {shareMutation.isPending ? "Sharing…" : "Share"}
                       </Button>
-                    </>
+                    )}
+                  </div>
+
+                  {/* PDF export */}
+                  {exportData?.status === "completed" && exportData.download_url ? (
+                    <a href={exportData.download_url} target="_blank" rel="noreferrer">
+                      <Button variant="outline" size="sm">Download PDF</Button>
+                    </a>
+                  ) : exportData?.status === "pending" ? (
+                    <Button variant="outline" size="sm" disabled>
+                      Generating PDF…
+                    </Button>
+                  ) : exportData?.status === "failed" ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => exportMutation.mutate()}
+                    >
+                      Retry PDF export
+                    </Button>
                   ) : (
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => shareMutation.mutate()}
-                      disabled={shareMutation.isPending}
+                      onClick={() => exportMutation.mutate()}
+                      disabled={exportMutation.isPending}
                     >
-                      {shareMutation.isPending ? "Sharing…" : "Share"}
+                      {exportMutation.isPending ? "Starting…" : "Export PDF"}
                     </Button>
-                  )}
-                  {shareMutation.isError && (
-                    <p className="text-destructive text-xs">
-                      {shareMutation.error instanceof ApiError
-                        ? shareMutation.error.message
-                        : "Failed to share."}
-                    </p>
                   )}
                 </div>
               )}

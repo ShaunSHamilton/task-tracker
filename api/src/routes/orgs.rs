@@ -79,8 +79,8 @@ pub async fn create(
     Json(req): Json<CreateOrgRequest>,
 ) -> Result<impl IntoResponse, ApiError> {
     let name = req.name.trim().to_owned();
-    if name.is_empty() {
-        return Err(AppError::BadRequest("name is required".into()).into());
+    if name.is_empty() || name.len() > 100 {
+        return Err(AppError::BadRequest("name must be 1–100 characters".into()).into());
     }
 
     let slug = unique_slug(&state.db, &name).await?;
@@ -189,8 +189,8 @@ pub async fn invite(
     Json(req): Json<InviteRequest>,
 ) -> Result<impl IntoResponse, ApiError> {
     let email_addr = req.email.trim().to_lowercase();
-    if email_addr.is_empty() {
-        return Err(AppError::BadRequest("email is required".into()).into());
+    if !email_addr.contains('@') || email_addr.len() > 254 {
+        return Err(AppError::BadRequest("invalid email address".into()).into());
     }
 
     // Verify caller is an admin of this org

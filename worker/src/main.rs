@@ -7,8 +7,13 @@ use tracing::info;
 mod github;
 mod jobs;
 mod report;
+mod spaces;
 
-use shared::jobs::{github_sync::GithubSyncJob, report_generation::ReportGenerationJob};
+use shared::jobs::{
+    github_sync::GithubSyncJob,
+    pdf_export::PdfExportJob,
+    report_generation::ReportGenerationJob,
+};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -39,11 +44,17 @@ async fn main() -> anyhow::Result<()> {
         anthropic: report::anthropic::AnthropicProvider::new(config.anthropic_api_key.clone()),
     });
 
+    let pdf_state = Arc::new(jobs::pdf_export::PdfWorkerState {
+        pool: pool.clone(),
+        config: config.clone(),
+    });
+
     let redis_conn = apalis_redis::connect(config.redis_url.clone())
         .await
         .context("connecting to Redis")?;
     let github_storage = RedisStorage::<GithubSyncJob>::new(redis_conn.clone());
-    let report_storage = RedisStorage::<ReportGenerationJob>::new(redis_conn);
+    let report_storage = RedisStorage::<ReportGenerationJob>::new(redis_conn.clone());
+    let pdf_storage = RedisStorage::<PdfExportJob>::new(redis_conn);
 
     info!(env = %config.app_env, "starting worker");
 
@@ -59,6 +70,12 @@ async fn main() -> anyhow::Result<()> {
                 .data(report_state)
                 .backend(report_storage)
                 .build_fn(jobs::report_generation::handle),
+        )
+        .register(
+            WorkerBuilder::new("pdf-export-worker")
+                .data(pdf_state)
+                .backend(pdf_storage)
+                .build_fn(jobs::pdf_export::handle),
         )
         .run()
         .await
