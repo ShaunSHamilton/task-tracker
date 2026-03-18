@@ -2,6 +2,7 @@ use anyhow::Context;
 use std::net::SocketAddr;
 use tracing::info;
 
+mod email;
 mod error;
 mod middleware;
 mod router;
@@ -38,16 +39,22 @@ async fn main() -> anyhow::Result<()> {
         .await
         .context("running migrations")?;
 
-    // Connect to Redis for the job queue
+    // Connect to Redis for the job queues (ConnectionManager is Clone)
     let redis_conn = apalis_redis::connect(config.redis_url.clone())
         .await
         .context("connecting to Redis")?;
     let github_sync_queue =
-        apalis_redis::RedisStorage::<shared::jobs::github_sync::GithubSyncJob>::new(redis_conn);
+        apalis_redis::RedisStorage::<shared::jobs::github_sync::GithubSyncJob>::new(
+            redis_conn.clone(),
+        );
+    let report_queue =
+        apalis_redis::RedisStorage::<shared::jobs::report_generation::ReportGenerationJob>::new(
+            redis_conn,
+        );
 
     info!(env = %config.app_env, "starting api");
 
-    let app = router::build(pool, config, github_sync_queue);
+    let app = router::build(pool, config, github_sync_queue, report_queue);
     let addr = SocketAddr::from(([0, 0, 0, 0], port));
 
     let listener = tokio::net::TcpListener::bind(addr)

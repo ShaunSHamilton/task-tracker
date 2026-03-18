@@ -10,8 +10,11 @@ use tower_http::{
     trace::TraceLayer,
 };
 
-use crate::routes::{auth, github, health, oauth};
-use shared::{config::Config, jobs::github_sync::GithubSyncJob};
+use crate::routes::{auth, github, health, oauth, orgs, reports, share};
+use shared::{
+    config::Config,
+    jobs::{github_sync::GithubSyncJob, report_generation::ReportGenerationJob},
+};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -19,14 +22,21 @@ pub struct AppState {
     pub config: Config,
     pub http: Client,
     pub github_sync_queue: RedisStorage<GithubSyncJob>,
+    pub report_queue: RedisStorage<ReportGenerationJob>,
 }
 
-pub fn build(db: PgPool, config: Config, github_sync_queue: RedisStorage<GithubSyncJob>) -> Router {
+pub fn build(
+    db: PgPool,
+    config: Config,
+    github_sync_queue: RedisStorage<GithubSyncJob>,
+    report_queue: RedisStorage<ReportGenerationJob>,
+) -> Router {
     let state = AppState {
         db,
         config,
         http: Client::new(),
         github_sync_queue,
+        report_queue,
     };
 
     let cors = CorsLayer::new()
@@ -55,6 +65,19 @@ pub fn build(db: PgPool, config: Config, github_sync_queue: RedisStorage<GithubS
         .route("/github/connect/callback", get(github::connect_callback))
         .route("/github/sync", post(github::trigger_sync))
         .route("/github/status", get(github::status))
+        // Reports
+        .route("/reports", post(reports::create).get(reports::list))
+        .route("/reports/:id", get(reports::get))
+        .route("/reports/:id/share", post(reports::share))
+        // Organisations
+        .route("/orgs", post(orgs::create).get(orgs::list))
+        .route("/orgs/:slug", get(orgs::detail))
+        .route("/orgs/:slug/invites", post(orgs::invite))
+        .route("/orgs/:slug/reports", get(orgs::list_reports))
+        // Invite accept — literal "invites" segment takes precedence over :slug
+        .route("/orgs/invites/:token/accept", post(orgs::accept_invite))
+        // Public share (no auth)
+        .route("/share/:token", get(share::public_report))
         .layer(TraceLayer::new_for_http())
         .layer(cors)
         .with_state(state)

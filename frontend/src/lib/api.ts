@@ -91,6 +91,129 @@ function bearer(token: string): HeadersInit {
   return { Authorization: `Bearer ${token}` };
 }
 
+// ─── Reports ─────────────────────────────────────────────────────────────────
+
+export interface ReportSummary {
+  id: string;
+  title: string;
+  period_start: string;
+  period_end: string;
+  status: "pending" | "generating" | "completed" | "failed";
+  generated_at: string | null;
+  created_at: string;
+}
+
+export interface Report extends ReportSummary {
+  content_md: string | null;
+  error_message: string | null;
+  custom_instructions: string | null;
+}
+
+export const reports = {
+  list: (token: string) =>
+    request<{ reports: ReportSummary[] }>("/reports", {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  get: (token: string, id: string) =>
+    request<Report>(`/reports/${id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  create: (
+    token: string,
+    body: {
+      period_start: string;
+      period_end: string;
+      custom_instructions?: string | null;
+      org_ids?: string[];
+    }
+  ) =>
+    request<Report>("/reports", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+    }),
+
+  share: (token: string, id: string) =>
+    request<{ url: string; token: string }>(`/reports/${id}/share`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+};
+
+// ─── Orgs ─────────────────────────────────────────────────────────────────────
+
+export interface Org {
+  id: string;
+  name: string;
+  slug: string;
+  created_at: string;
+}
+
+export interface OrgMember {
+  user_id: string;
+  email: string;
+  display_name: string;
+  avatar_url: string | null;
+  role: "admin" | "member";
+  joined_at: string;
+}
+
+export interface OrgDetail {
+  org: Org;
+  members: OrgMember[];
+  caller_role: "admin" | "member";
+}
+
+export interface OrgReportSummary {
+  id: string;
+  title: string;
+  period_start: string;
+  period_end: string;
+  status: "pending" | "generating" | "completed" | "failed";
+  generated_at: string | null;
+  created_at: string;
+  author_name: string;
+}
+
+export const orgs = {
+  create: (token: string, body: { name: string }) =>
+    request<Org>("/orgs", {
+      method: "POST",
+      headers: bearer(token),
+      body: JSON.stringify(body),
+    }),
+
+  list: (token: string) =>
+    request<{ orgs: Org[] }>("/orgs", { headers: bearer(token) }),
+
+  get: (token: string, slug: string) =>
+    request<OrgDetail>(`/orgs/${slug}`, { headers: bearer(token) }),
+
+  invite: (token: string, slug: string, email: string) =>
+    request<void>(`/orgs/${slug}/invites`, {
+      method: "POST",
+      headers: bearer(token),
+      body: JSON.stringify({ email }),
+    }),
+
+  acceptInvite: (token: string, inviteToken: string) =>
+    request<Org>(`/orgs/invites/${inviteToken}/accept`, {
+      method: "POST",
+      headers: bearer(token),
+    }),
+
+  listReports: (token: string, slug: string) =>
+    request<{ reports: OrgReportSummary[] }>(`/orgs/${slug}/reports`, {
+      headers: bearer(token),
+    }),
+};
+
+export const shareApi = {
+  get: (token: string) => request<Report>(`/share/${token}`),
+};
+
 export const github = {
   status: (token: string) =>
     request<GithubStatusResponse | GithubStatusConnected>("/github/status", {

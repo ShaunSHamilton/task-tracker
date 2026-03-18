@@ -45,18 +45,19 @@
 
 **Goal:** Users can generate an AI-written summary of their activity for a date range.
 
-- [ ] `POST /reports` endpoint: creates report record (`status: pending`), enqueues `ReportGenerationJob`
-- [ ] `ReportGenerationJob`:
+- [x] `POST /reports` endpoint: creates report record (`status: pending`), enqueues `ReportGenerationJob`
+- [x] `ReportGenerationJob`:
   - Query `github_events` for user + period
   - Build structured context object (event counts grouped by type and repo)
   - Construct Anthropic prompt using context
   - Call Anthropic API, parse response
   - Update report (`status: completed`, `content_md`)
-- [ ] `ReportGenerator` trait with `AnthropicProvider` implementation (provider-agnostic design)
-- [ ] `GET /reports/:id` endpoint: returns report with current status
-- [ ] Frontend: report creation form (date range picker)
-- [ ] Frontend: polling via TanStack Query until `status = completed`
-- [ ] Frontend: markdown renderer for completed reports
+- [x] `ReportGenerator` trait with `AnthropicProvider` implementation (provider-agnostic design)
+- [x] `GET /reports/:id` endpoint: returns report with current status
+- [x] `GET /reports` endpoint: returns list of past reports
+- [x] Frontend: report creation form (date range picker + optional custom instructions)
+- [x] Frontend: polling via TanStack Query until `status = completed`
+- [x] Frontend: markdown renderer for completed reports
 
 ---
 
@@ -64,15 +65,15 @@
 
 **Goal:** Teams can view each other's reports and reports can be shared externally.
 
-- [ ] Organisation creation endpoint
-- [ ] Slug generation
-- [ ] Admin invite flow: generate invite token → mailto: link → accept endpoint
-- [ ] Org member report listing (read-only — any member can view any other member's reports within the org)
-- [ ] Report org-scoping: `org_id` on report creation
-- [ ] `POST /reports/:id/share`: generate `share_token`, return public URL
-- [ ] Public report view: `GET /share/:token` (no auth required)
-- [ ] Frontend: org settings page, invite flow, member list
-- [ ] Frontend: `/share/:token` public page
+- [x] Organisation creation endpoint
+- [x] Slug generation
+- [x] Admin invite flow: generate invite token → Postmark email → accept endpoint
+- [x] Org member report listing (read-only — any member can view any other member's reports within the org)
+- [x] Report org-scoping: multi-org visibility via `report_org_visibility` join table; `org_ids` on report creation
+- [x] `POST /reports/:id/share`: generate `share_token`, return public URL
+- [x] Public report view: `GET /share/:token` (no auth required)
+- [x] Frontend: org settings page, invite flow, member list
+- [x] Frontend: `/share/:token` public page
 
 ---
 

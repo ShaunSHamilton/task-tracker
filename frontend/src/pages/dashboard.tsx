@@ -1,9 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/auth-context";
-import { github, ApiError } from "@/lib/api";
+import { github, orgs, ApiError } from "@/lib/api";
 
 export function DashboardPage() {
   const { user, accessToken, logout } = useAuth();
@@ -13,6 +13,12 @@ export function DashboardPage() {
   const { data: ghStatus, isLoading: statusLoading } = useQuery({
     queryKey: ["github", "status"],
     queryFn: () => github.status(accessToken!),
+    enabled: !!accessToken,
+  });
+
+  const { data: orgsData } = useQuery({
+    queryKey: ["orgs"],
+    queryFn: () => orgs.list(accessToken!),
     enabled: !!accessToken,
   });
 
@@ -45,9 +51,14 @@ export function DashboardPage() {
               <p className="text-muted-foreground text-sm">{user.email}</p>
             )}
           </div>
-          <Button variant="outline" size="sm" onClick={handleLogout}>
-            Sign out
-          </Button>
+          <div className="flex items-center gap-2">
+            <Link to="/reports">
+              <Button variant="outline" size="sm">Reports</Button>
+            </Link>
+            <Button variant="outline" size="sm" onClick={handleLogout}>
+              Sign out
+            </Button>
+          </div>
         </div>
 
         <Card>
@@ -119,6 +130,44 @@ export function DashboardPage() {
                       : "Failed to start connect flow."}
                   </p>
                 )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle>Organisations</CardTitle>
+                <CardDescription>
+                  Share reports with your team.
+                </CardDescription>
+              </div>
+              <Link to="/orgs/new">
+                <Button variant="outline" size="sm">New org</Button>
+              </Link>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {!orgsData?.orgs.length ? (
+              <p className="text-muted-foreground text-sm">
+                No organisations yet.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {orgsData.orgs.map((org) => (
+                  <Link
+                    key={org.id}
+                    to={`/orgs/${org.slug}`}
+                    className="flex items-center justify-between rounded-md border border-border p-3 text-sm hover:bg-card/80 transition-colors"
+                  >
+                    <span className="font-medium">{org.name}</span>
+                    <span className="text-muted-foreground font-mono text-xs">
+                      {org.slug}
+                    </span>
+                  </Link>
+                ))}
               </div>
             )}
           </CardContent>

@@ -1,12 +1,14 @@
 use anyhow::Context;
 use apalis::prelude::{Monitor, WorkerBuilder, WorkerFactoryFn};
 use apalis_redis::RedisStorage;
+use std::sync::Arc;
 use tracing::info;
 
 mod github;
 mod jobs;
+mod report;
 
-use shared::jobs::github_sync::GithubSyncJob;
+use shared::jobs::{github_sync::GithubSyncJob, report_generation::ReportGenerationJob};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -32,10 +34,16 @@ async fn main() -> anyhow::Result<()> {
         .await
         .context("running migrations")?;
 
+    let report_state = Arc::new(jobs::report_generation::ReportWorkerState {
+        pool: pool.clone(),
+        anthropic: report::anthropic::AnthropicProvider::new(config.anthropic_api_key.clone()),
+    });
+
     let redis_conn = apalis_redis::connect(config.redis_url.clone())
         .await
         .context("connecting to Redis")?;
-    let storage = RedisStorage::<GithubSyncJob>::new(redis_conn);
+    let github_storage = RedisStorage::<GithubSyncJob>::new(redis_conn.clone());
+    let report_storage = RedisStorage::<ReportGenerationJob>::new(redis_conn);
 
     info!(env = %config.app_env, "starting worker");
 
@@ -43,8 +51,14 @@ async fn main() -> anyhow::Result<()> {
         .register(
             WorkerBuilder::new("github-sync-worker")
                 .data(pool.clone())
-                .backend(storage)
+                .backend(github_storage)
                 .build_fn(jobs::github_sync::handle),
+        )
+        .register(
+            WorkerBuilder::new("report-generation-worker")
+                .data(report_state)
+                .backend(report_storage)
+                .build_fn(jobs::report_generation::handle),
         )
         .run()
         .await

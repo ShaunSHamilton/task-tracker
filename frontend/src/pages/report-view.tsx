@@ -1,0 +1,139 @@
+import { useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { useAuth } from "@/contexts/auth-context";
+import { reports, ApiError } from "@/lib/api";
+
+const POLL_INTERVAL_MS = 3000;
+
+export function ReportViewPage() {
+  const { id } = useParams<{ id: string }>();
+  const { accessToken } = useAuth();
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const { data: report, isLoading } = useQuery({
+    queryKey: ["reports", id],
+    queryFn: () => reports.get(accessToken!, id!),
+    enabled: !!accessToken && !!id,
+    // Poll while the report is still being generated
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === "pending" || status === "generating"
+        ? POLL_INTERVAL_MS
+        : false;
+    },
+  });
+
+  const shareMutation = useMutation({
+    mutationFn: () => reports.share(accessToken!, id!),
+    onSuccess: (data) => {
+      setShareUrl(data.url);
+    },
+  });
+
+  async function handleCopy() {
+    if (!shareUrl) return;
+    await navigator.clipboard.writeText(shareUrl);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  return (
+    <div className="min-h-screen p-8">
+      <div className="mx-auto max-w-2xl space-y-6">
+        <div>
+          <Link
+            to="/reports"
+            className="text-muted-foreground text-sm hover:underline"
+          >
+            ← Reports
+          </Link>
+          {report && (
+            <div className="mt-2 flex items-start justify-between gap-4">
+              <div>
+                <h1 className="text-2xl font-semibold">{report.title}</h1>
+                <p className="text-muted-foreground text-sm">
+                  {report.period_start} – {report.period_end}
+                </p>
+              </div>
+              {report.status === "completed" && (
+                <div className="flex items-center gap-2 shrink-0">
+                  {shareUrl ? (
+                    <>
+                      <code className="text-muted-foreground text-xs font-mono truncate max-w-48">
+                        {shareUrl}
+                      </code>
+                      <Button variant="outline" size="sm" onClick={handleCopy}>
+                        {copied ? "Copied!" : "Copy"}
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => shareMutation.mutate()}
+                      disabled={shareMutation.isPending}
+                    >
+                      {shareMutation.isPending ? "Sharing…" : "Share"}
+                    </Button>
+                  )}
+                  {shareMutation.isError && (
+                    <p className="text-destructive text-xs">
+                      {shareMutation.error instanceof ApiError
+                        ? shareMutation.error.message
+                        : "Failed to share."}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {isLoading ? (
+          <p className="text-muted-foreground text-sm">Loading…</p>
+        ) : !report ? (
+          <p className="text-muted-foreground text-sm">Report not found.</p>
+        ) : report.status === "pending" || report.status === "generating" ? (
+          <Card>
+            <CardContent className="pt-6">
+              <p className="text-muted-foreground text-sm animate-pulse">
+                {report.status === "pending"
+                  ? "Queued for generation…"
+                  : "Generating report…"}
+              </p>
+            </CardContent>
+          </Card>
+        ) : report.status === "failed" ? (
+          <Card>
+            <CardContent className="pt-6 space-y-2">
+              <p className="text-destructive text-sm font-medium">
+                Generation failed
+              </p>
+              {report.error_message && (
+                <p className="text-muted-foreground text-xs font-mono">
+                  {report.error_message}
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        ) : (
+          <Card>
+            <CardContent className="pt-6">
+              <div className="prose prose-invert prose-sm max-w-none">
+                <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                  {report.content_md ?? ""}
+                </ReactMarkdown>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </div>
+  );
+}
