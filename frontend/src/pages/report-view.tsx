@@ -6,7 +6,7 @@ import remarkGfm from "remark-gfm";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/contexts/auth-context";
-import { reports, ApiError } from "@/lib/api";
+import { reports } from "@/lib/api";
 
 const POLL_INTERVAL_MS = 3000;
 
