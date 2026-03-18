@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -64,15 +64,9 @@ export function ReportViewPage() {
     : undefined;
 
   return (
-    <div className="min-h-screen p-8">
-      <div className="mx-auto max-w-2xl space-y-6">
+    <div className="p-8">
+      <div className="mx-auto max-w-4xl space-y-6">
         <div>
-          <Link
-            to="/reports"
-            className="text-muted-foreground text-sm hover:underline"
-          >
-            ← Reports
-          </Link>
           {report && (
             <div className="mt-2 flex items-start justify-between gap-4">
               <div>

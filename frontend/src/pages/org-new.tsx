@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,17 +27,9 @@ export function OrgNewPage() {
   });
 
   return (
-    <div className="min-h-screen p-8">
+    <div className="p-8">
       <div className="mx-auto max-w-md space-y-6">
-        <div>
-          <Link
-            to="/dashboard"
-            className="text-muted-foreground text-sm hover:underline"
-          >
-            ← Dashboard
-          </Link>
-          <h1 className="mt-2 text-2xl font-semibold">Create organisation</h1>
-        </div>
+        <h1 className="text-2xl font-semibold">Create organisation</h1>
 
         <Card>
           <CardHeader>

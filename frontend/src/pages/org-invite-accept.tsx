@@ -22,7 +22,7 @@ export function OrgInviteAcceptPage() {
 
   if (error) {
     return (
-      <div className="min-h-screen p-8">
+      <div className="p-8">
         <div className="mx-auto max-w-md space-y-2">
           <h1 className="text-2xl font-semibold">Invite error</h1>
           <p className="text-destructive text-sm">{error}</p>
@@ -32,7 +32,7 @@ export function OrgInviteAcceptPage() {
   }
 
   return (
-    <div className="min-h-screen p-8">
+    <div className="p-8">
       <div className="mx-auto max-w-md">
         <p className="text-muted-foreground text-sm">Accepting invite…</p>
       </div>

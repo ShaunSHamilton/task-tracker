@@ -62,7 +62,7 @@ export function OrgDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen p-8">
+      <div className="p-8">
         <p className="text-muted-foreground text-sm">Loading…</p>
       </div>
     );
@@ -70,7 +70,7 @@ export function OrgDetailPage() {
 
   if (!data) {
     return (
-      <div className="min-h-screen p-8">
+      <div className="p-8">
         <p className="text-muted-foreground text-sm">Organisation not found.</p>
       </div>
     );
@@ -80,16 +80,10 @@ export function OrgDetailPage() {
   const isAdmin = caller_role === "admin";
 
   return (
-    <div className="min-h-screen p-8">
-      <div className="mx-auto max-w-2xl space-y-6">
+    <div className="p-8">
+      <div className="mx-auto max-w-3xl space-y-6">
         <div>
-          <Link
-            to="/dashboard"
-            className="text-muted-foreground text-sm hover:underline"
-          >
-            ← Dashboard
-          </Link>
-          <h1 className="mt-2 text-2xl font-semibold">{org.name}</h1>
+          <h1 className="text-2xl font-semibold">{org.name}</h1>
           <p className="text-muted-foreground text-sm font-mono">
             {org.slug}
           </p>
