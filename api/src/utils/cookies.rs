@@ -10,14 +10,14 @@ pub fn set_refresh_token(token: &str, secure: bool) -> HeaderValue {
     build_cookie(
         REFRESH_TOKEN_COOKIE,
         token,
-        "/auth",
+        "/",
         secure,
         REFRESH_TOKEN_TTL_SECS,
     )
 }
 
 pub fn clear_refresh_token(secure: bool) -> HeaderValue {
-    build_cookie(REFRESH_TOKEN_COOKIE, "", "/auth", secure, 0)
+    build_cookie(REFRESH_TOKEN_COOKIE, "", "/", secure, 0)
 }
 
 pub fn set_oauth_state(state: &str, secure: bool) -> HeaderValue {

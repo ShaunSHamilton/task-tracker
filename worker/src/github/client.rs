@@ -1,4 +1,4 @@
-use anyhow::{anyhow, Context, Result};
+use anyhow::{Context, Result, anyhow};
 use chrono::{DateTime, NaiveDate, Utc};
 use reqwest::{Client, Response};
 use serde::Deserialize;
@@ -35,7 +35,7 @@ impl GithubClient {
     /// Returns an empty vec on 304 Not Modified.
     pub async fn fetch_events_page(&self, username: &str, page: u32) -> Result<Vec<RawEvent>> {
         let url = format!(
-            "https://api.github.com/users/{}/events/public?per_page=100&page={}",
+            "https://api.github.com/users/{}/events/public?per_page=30&page={}",
             username, page
         );
 
@@ -102,19 +102,18 @@ impl GithubClient {
     ) -> Result<Vec<NormalizedEvent>> {
         let mut results = Vec::new();
 
-        'pages: for page in 1u32..=10 {
+        for page in 1u32..=10 {
             let raw_events = self.fetch_events_page(username, page).await?;
 
             if raw_events.is_empty() {
+                tracing::debug!("exiting because events are empty");
                 break;
             }
 
             for raw in &raw_events {
                 let date = raw.created_at.date_naive();
-                if date < period_start {
-                    break 'pages;
-                }
-                if date > period_end {
+                tracing::debug!(page, %date);
+                if date < period_start || date > period_end {
                     continue;
                 }
                 if let Some(event) = normalize::normalize(raw) {
@@ -122,7 +121,14 @@ impl GithubClient {
                 }
             }
 
-            if raw_events.len() < 100 {
+            // GitHub returns events newest-first across pages. Once every event on
+            // this page is before our window start, subsequent pages will only have
+            // older events so there is nothing left to fetch.
+            if raw_events
+                .iter()
+                .all(|e| e.created_at.date_naive() < period_start)
+            {
+                tracing::debug!(start = %period_start, "exiting because all events before start");
                 break;
             }
         }

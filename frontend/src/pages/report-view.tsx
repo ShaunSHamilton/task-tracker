@@ -1,12 +1,12 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useAuth } from "@/contexts/auth-context";
-import { reports } from "@/lib/api";
+import { reports, orgs } from "@/lib/api";
 
 const POLL_INTERVAL_MS = 3000;
 
@@ -14,9 +14,13 @@ export function ReportViewPage() {
   const { id } = useParams<{ id: string }>();
   const { accessToken } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [selectedOrgIds, setSelectedOrgIds] = useState<string[] | null>(null);
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState("");
 
   const { data: report, isLoading } = useQuery({
     queryKey: ["reports", id],
@@ -59,6 +63,78 @@ export function ReportViewPage() {
     onSuccess: () => navigate("/reports"),
   });
 
+  const renameMutation = useMutation({
+    mutationFn: (title: string) => reports.rename(accessToken!, id!, title),
+    onSuccess: (_data, title) => {
+      queryClient.setQueryData(["reports", id], (old: typeof report) =>
+        old ? { ...old, title } : old
+      );
+      queryClient.setQueryData(["reports"], (old: { reports: typeof report[] } | undefined) =>
+        old
+          ? { reports: old.reports.map((r) => (r?.id === id ? { ...r, title } : r)) }
+          : old
+      );
+      setEditingTitle(false);
+    },
+  });
+
+  function startEditingTitle() {
+    setTitleDraft(report?.title ?? "");
+    setEditingTitle(true);
+  }
+
+  function commitTitle() {
+    const trimmed = titleDraft.trim();
+    if (trimmed && trimmed !== report?.title) {
+      renameMutation.mutate(trimmed);
+    } else {
+      setEditingTitle(false);
+    }
+  }
+
+  const { data: orgsData } = useQuery({
+    queryKey: ["orgs"],
+    queryFn: () => orgs.list(accessToken!),
+    enabled: !!accessToken,
+  });
+
+  const { data: reportOrgsData } = useQuery({
+    queryKey: ["reports", id, "orgs"],
+    queryFn: () => reports.getOrgs(accessToken!, id!),
+    enabled: !!accessToken && !!id,
+  });
+
+  // Initialise selectedOrgIds from fetched data (once)
+  useEffect(() => {
+    if (reportOrgsData && selectedOrgIds === null) {
+      setSelectedOrgIds(reportOrgsData.org_ids);
+    }
+  }, [reportOrgsData, selectedOrgIds]);
+
+  const updateOrgsMutation = useMutation({
+    mutationFn: (ids: string[]) => reports.updateOrgs(accessToken!, id!, ids),
+    onSuccess: (_data, ids) => {
+      setSelectedOrgIds(ids);
+      queryClient.setQueryData(["reports", id, "orgs"], { org_ids: ids });
+    },
+  });
+
+  function toggleOrg(orgId: string) {
+    setSelectedOrgIds((prev) =>
+      prev === null
+        ? [orgId]
+        : prev.includes(orgId)
+          ? prev.filter((x) => x !== orgId)
+          : [...prev, orgId]
+    );
+  }
+
+  const orgsDirty =
+    selectedOrgIds !== null &&
+    reportOrgsData !== undefined &&
+    (selectedOrgIds.length !== reportOrgsData.org_ids.length ||
+      selectedOrgIds.some((id) => !reportOrgsData.org_ids.includes(id)));
+
   async function handleCopy() {
     if (!shareUrl) return;
     await navigator.clipboard.writeText(shareUrl);
@@ -78,7 +154,38 @@ export function ReportViewPage() {
             <div className="mt-2 flex items-start justify-between gap-4">
               <div>
                 <div className="flex items-center gap-3">
-                  <h1 className="text-2xl font-semibold">{report.title}</h1>
+                  {editingTitle ? (
+                    <div className="flex items-center gap-2">
+                      <input
+                        autoFocus
+                        className="text-2xl font-semibold bg-transparent border-b border-border outline-none w-80"
+                        value={titleDraft}
+                        onChange={(e) => setTitleDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") commitTitle();
+                          if (e.key === "Escape") setEditingTitle(false);
+                        }}
+                        onBlur={commitTitle}
+                        disabled={renameMutation.isPending}
+                      />
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setEditingTitle(false)}
+                        disabled={renameMutation.isPending}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  ) : (
+                    <h1
+                      className="text-2xl font-semibold cursor-pointer hover:underline decoration-dotted"
+                      onClick={startEditingTitle}
+                      title="Click to rename"
+                    >
+                      {report.title}
+                    </h1>
+                  )}
                   {confirmDelete ? (
                     <div className="flex items-center gap-1">
                       <span className="text-sm text-muted-foreground">Delete?</span>
@@ -176,6 +283,44 @@ export function ReportViewPage() {
             </div>
           )}
         </div>
+
+        {report && orgsData && orgsData.orgs.length > 0 && (
+          <Card>
+            <CardContent className="pt-4 pb-4">
+              <div className="flex items-start justify-between gap-4">
+                <div className="space-y-2">
+                  <p className="text-sm font-medium">Share with organisations</p>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1">
+                    {orgsData.orgs.map((org) => (
+                      <label
+                        key={org.id}
+                        className="flex items-center gap-2 text-sm cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selectedOrgIds?.includes(org.id) ?? false}
+                          onChange={() => toggleOrg(org.id)}
+                          className="accent-primary"
+                        />
+                        {org.name}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                {orgsDirty && (
+                  <Button
+                    size="sm"
+                    className="shrink-0"
+                    onClick={() => updateOrgsMutation.mutate(selectedOrgIds!)}
+                    disabled={updateOrgsMutation.isPending}
+                  >
+                    {updateOrgsMutation.isPending ? "Saving…" : "Save"}
+                  </Button>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {isLoading ? (
           <p className="text-muted-foreground text-sm">Loading…</p>

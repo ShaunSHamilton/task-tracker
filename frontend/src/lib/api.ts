@@ -134,10 +134,29 @@ export const reports = {
       body: JSON.stringify(body),
     }),
 
+  rename: (token: string, id: string, title: string) =>
+    request<void>(`/reports/${id}`, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ title }),
+    }),
+
   delete: (token: string, id: string) =>
     request<void>(`/reports/${id}`, {
       method: "DELETE",
       headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  getOrgs: (token: string, id: string) =>
+    request<{ org_ids: string[] }>(`/reports/${id}/orgs`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
+  updateOrgs: (token: string, id: string, org_ids: string[]) =>
+    request<void>(`/reports/${id}/orgs`, {
+      method: "PUT",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ org_ids }),
     }),
 
   share: (token: string, id: string) =>

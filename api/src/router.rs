@@ -73,7 +73,16 @@ pub fn build(
         .route("/github/status", get(github::status))
         // Reports
         .route("/reports", post(reports::create).get(reports::list))
-        .route("/reports/{id}", get(reports::get).delete(reports::delete))
+        .route(
+            "/reports/{id}",
+            get(reports::get)
+                .patch(reports::rename)
+                .delete(reports::delete),
+        )
+        .route(
+            "/reports/{id}/orgs",
+            get(reports::get_orgs).put(reports::update_orgs),
+        )
         .route("/reports/{id}/share", post(reports::share))
         .route(
             "/reports/{id}/export/pdf",

@@ -20,7 +20,8 @@ async fn main() -> anyhow::Result<()> {
             tracing_subscriber::EnvFilter::try_from_default_env()
                 .unwrap_or_else(|_| "worker=debug,shared=debug".into()),
         )
-        .json()
+        .pretty()
+        // .json()
         .finish();
     tracing::subscriber::set_global_default(subscriber).context("setting tracing subscriber")?;
 
