@@ -134,6 +134,12 @@ export const reports = {
       body: JSON.stringify(body),
     }),
 
+  delete: (token: string, id: string) =>
+    request<void>(`/reports/${id}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    }),
+
   share: (token: string, id: string) =>
     request<{ url: string; token: string }>(`/reports/${id}/share`, {
       method: "POST",

@@ -16,6 +16,56 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/auth-context";
 import { reports, orgs, ApiError, type ReportSummary } from "@/lib/api";
 
+function DeleteReportButton({ id }: { id: string }) {
+  const { accessToken } = useAuth();
+  const queryClient = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
+
+  const mutation = useMutation({
+    mutationFn: () => reports.delete(accessToken!, id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["reports"] }),
+  });
+
+  if (confirming) {
+    return (
+      <div className="flex items-center gap-1" onClick={(e) => e.preventDefault()}>
+        <span className="text-xs text-muted-foreground">Delete?</span>
+        <Button
+          variant="destructive"
+          size="sm"
+          className="h-6 px-2 text-xs"
+          onClick={() => mutation.mutate()}
+          disabled={mutation.isPending}
+        >
+          {mutation.isPending ? "…" : "Yes"}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-6 px-2 text-xs"
+          onClick={() => setConfirming(false)}
+        >
+          No
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="h-6 px-2 text-xs text-muted-foreground hover:text-destructive"
+      onClick={(e) => {
+        e.preventDefault();
+        setConfirming(true);
+      }}
+    >
+      Delete
+    </Button>
+  );
+}
+
 function StatusBadge({ status }: { status: ReportSummary["status"] }) {
   const styles = {
     pending: "text-muted-foreground",
@@ -190,7 +240,10 @@ export function ReportsPage() {
                   <CardHeader className="pb-2">
                     <div className="flex items-center justify-between">
                       <CardTitle className="text-base">{r.title}</CardTitle>
-                      <StatusBadge status={r.status} />
+                      <div className="flex items-center gap-2">
+                        <StatusBadge status={r.status} />
+                        <DeleteReportButton id={r.id} />
+                      </div>
                     </div>
                   </CardHeader>
                   <CardContent>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -13,8 +13,10 @@ const POLL_INTERVAL_MS = 3000;
 export function ReportViewPage() {
   const { id } = useParams<{ id: string }>();
   const { accessToken } = useAuth();
+  const navigate = useNavigate();
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const { data: report, isLoading } = useQuery({
     queryKey: ["reports", id],
@@ -52,6 +54,11 @@ export function ReportViewPage() {
     onSuccess: () => refetchExport(),
   });
 
+  const deleteMutation = useMutation({
+    mutationFn: () => reports.delete(accessToken!, id!),
+    onSuccess: () => navigate("/reports"),
+  });
+
   async function handleCopy() {
     if (!shareUrl) return;
     await navigator.clipboard.writeText(shareUrl);
@@ -70,7 +77,38 @@ export function ReportViewPage() {
           {report && (
             <div className="mt-2 flex items-start justify-between gap-4">
               <div>
-                <h1 className="text-2xl font-semibold">{report.title}</h1>
+                <div className="flex items-center gap-3">
+                  <h1 className="text-2xl font-semibold">{report.title}</h1>
+                  {confirmDelete ? (
+                    <div className="flex items-center gap-1">
+                      <span className="text-sm text-muted-foreground">Delete?</span>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => deleteMutation.mutate()}
+                        disabled={deleteMutation.isPending}
+                      >
+                        {deleteMutation.isPending ? "Deleting…" : "Yes, delete"}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setConfirmDelete(false)}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-muted-foreground hover:text-destructive"
+                      onClick={() => setConfirmDelete(true)}
+                    >
+                      Delete
+                    </Button>
+                  )}
+                </div>
                 <p className="text-muted-foreground text-sm">
                   {report.period_start} – {report.period_end}
                 </p>

@@ -149,6 +149,26 @@ pub async fn get(
     Ok(Json(report))
 }
 
+pub async fn delete(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    Path(report_id): Path<Uuid>,
+) -> Result<impl IntoResponse, ApiError> {
+    let result = sqlx::query!(
+        "DELETE FROM reports WHERE id = $1 AND user_id = $2",
+        report_id,
+        auth.user_id,
+    )
+    .execute(&state.db)
+    .await?;
+
+    if result.rows_affected() == 0 {
+        return Err(AppError::NotFound.into());
+    }
+
+    Ok(StatusCode::NO_CONTENT)
+}
+
 pub async fn share(
     State(state): State<AppState>,
     auth: AuthUser,
