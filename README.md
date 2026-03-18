@@ -22,16 +22,16 @@ cp frontend/.env.example frontend/.env
 
 Minimum required to run locally — fill these in `.env`:
 
-| Variable | Required | Notes |
-|---|---|---|
-| `DATABASE_URL` | yes | Prefilled in example |
-| `REDIS_URL` | yes | Prefilled in example |
-| `JWT_SECRET` | yes | Any long random string |
-| `ANTHROPIC_API_KEY` | for reports | Get from console.anthropic.com |
-| `GITHUB_CLIENT_ID/SECRET` | for GitHub OAuth + sync | GitHub OAuth App |
-| `GOOGLE_CLIENT_ID/SECRET` | for Google OAuth | Google Cloud Console |
-| `POSTMARK_API_KEY` / `FROM_EMAIL` | for org invites | Leave blank to skip email in dev |
-| `DO_SPACES_*` | for PDF export | Leave as `placeholder` to skip upload in dev |
+| Variable                          | Required                | Notes                                        |
+| --------------------------------- | ----------------------- | -------------------------------------------- |
+| `DATABASE_URL`                    | yes                     | Prefilled in example                         |
+| `REDIS_URL`                       | yes                     | Prefilled in example                         |
+| `JWT_SECRET`                      | yes                     | Any long random string                       |
+| `ANTHROPIC_API_KEY`               | for reports             | Get from console.anthropic.com               |
+| `GITHUB_CLIENT_ID/SECRET`         | for GitHub OAuth + sync | GitHub OAuth App                             |
+| `GOOGLE_CLIENT_ID/SECRET`         | for Google OAuth        | Google Cloud Console                         |
+| `POSTMARK_API_KEY` / `FROM_EMAIL` | for org invites         | Leave blank to skip email in dev             |
+| `DO_SPACES_*`                     | for PDF export          | Leave as `placeholder` to skip upload in dev |
 
 ### 2. Start backing services
 
@@ -74,6 +74,7 @@ Frontend is available at `http://localhost:5173`.
 The following sections walk through each feature using curl. Assumes the API is running at `http://localhost:8080`.
 
 > **Tip:** Save the `access_token` from login/register to a shell variable:
+>
 > ```sh
 > TOKEN=<paste_access_token_here>
 > ```
@@ -136,10 +137,10 @@ The OAuth flow sets a refresh cookie and redirects to `http://localhost:5173/aut
 
 **Callback URLs to register with each provider:**
 
-| Provider | Callback URL |
-|---|---|
-| GitHub | `http://localhost:8080/auth/oauth/github/callback` |
-| Google | `http://localhost:8080/auth/oauth/google/callback` |
+| Provider | Callback URL                                       |
+| -------- | -------------------------------------------------- |
+| GitHub   | `http://localhost:8080/auth/oauth/github/callback` |
+| Google   | `http://localhost:8080/auth/oauth/google/callback` |
 
 ---
 
@@ -329,12 +330,12 @@ docker compose up --build
 
 ## Useful commands
 
-| Task | Command |
-|---|---|
-| Run all Rust checks | `cargo check` |
-| Run Clippy | `cargo clippy -- -D warnings` |
-| Run tests | `cargo test` |
-| Add a migration | `sqlx migrate add <name>` |
-| Frontend lint | `cd frontend && bun run lint` |
+| Task                | Command                            |
+| ------------------- | ---------------------------------- |
+| Run all Rust checks | `cargo check`                      |
+| Run Clippy          | `cargo clippy -- -D warnings`      |
+| Run tests           | `cargo test`                       |
+| Add a migration     | `sqlx migrate add <name>`          |
+| Frontend lint       | `cd frontend && bun run lint`      |
 | Frontend type-check | `cd frontend && bunx tsc --noEmit` |
-| E2E tests | `cd frontend && bun run test:e2e` |
+| E2E tests           | `cd frontend && bun run test:e2e`  |

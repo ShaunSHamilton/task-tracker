@@ -1,9 +1,9 @@
 use apalis_redis::RedisStorage;
 use axum::{
+    Extension, Router,
     http::{HeaderName, HeaderValue},
     middleware,
     routing::{get, post},
-    Extension, Router,
 };
 use reqwest::Client;
 use sqlx::PgPool;
@@ -17,8 +17,7 @@ use crate::routes::{auth, exports, github, health, oauth, orgs, reports, share};
 use shared::{
     config::Config,
     jobs::{
-        github_sync::GithubSyncJob,
-        pdf_export::PdfExportJob,
+        github_sync::GithubSyncJob, pdf_export::PdfExportJob,
         report_generation::ReportGenerationJob,
     },
 };
@@ -51,7 +50,7 @@ pub fn build(
         pdf_export_queue,
     };
 
-    let limiter = std::sync::Arc::new(rate_limit::new_limiter(30));
+    let limiter = rate_limit::new_limiter(30);
 
     let cors = CorsLayer::new()
         .allow_origin(Any)
@@ -81,17 +80,20 @@ pub fn build(
         .route("/github/status", get(github::status))
         // Reports
         .route("/reports", post(reports::create).get(reports::list))
-        .route("/reports/:id", get(reports::get))
-        .route("/reports/:id/share", post(reports::share))
-        .route("/reports/:id/export/pdf", post(exports::create_pdf_export).get(exports::get_pdf_export))
+        .route("/reports/{id}", get(reports::get))
+        .route("/reports/{id}/share", post(reports::share))
+        .route(
+            "/reports/{id}/export/pdf",
+            post(exports::create_pdf_export).get(exports::get_pdf_export),
+        )
         // Organisations
         .route("/orgs", post(orgs::create).get(orgs::list))
-        .route("/orgs/:slug", get(orgs::detail))
-        .route("/orgs/:slug/invites", post(orgs::invite))
-        .route("/orgs/:slug/reports", get(orgs::list_reports))
-        .route("/orgs/invites/:token/accept", post(orgs::accept_invite))
+        .route("/orgs/{slug}", get(orgs::detail))
+        .route("/orgs/{slug}/invites", post(orgs::invite))
+        .route("/orgs/{slug}/reports", get(orgs::list_reports))
+        .route("/orgs/invites/{token}/accept", post(orgs::accept_invite))
         // Public share (no auth)
-        .route("/share/:token", get(share::public_report))
+        .route("/share/{token}", get(share::public_report))
         // Rate limiting
         .layer(middleware::from_fn(rate_limit::rate_limit))
         .layer(Extension(limiter))
