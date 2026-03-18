@@ -50,7 +50,7 @@ export function DashboardPage() {
             <CardHeader>
               <CardTitle>GitHub</CardTitle>
               <CardDescription>
-                Connect your GitHub account to sync your activity.
+                Pulls your recent commits, PRs, and reviews so they can be included in reports.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -76,18 +76,24 @@ export function DashboardPage() {
                       <p className="text-muted-foreground">Never synced</p>
                     )}
                   </div>
-                  <Button
-                    size="sm"
-                    onClick={() => syncMutation.mutate()}
-                    disabled={syncMutation.isPending}
-                  >
-                    {syncMutation.isPending ? "Queuing…" : "Sync now"}
-                  </Button>
-                  {syncMutation.isSuccess && (
-                    <p className="text-muted-foreground text-xs">
-                      Sync queued — check back shortly.
-                    </p>
-                  )}
+                  <div className="space-y-1">
+                    <Button
+                      size="sm"
+                      onClick={() => syncMutation.mutate()}
+                      disabled={syncMutation.isPending}
+                    >
+                      {syncMutation.isPending ? "Queuing…" : "Sync now"}
+                    </Button>
+                    {syncMutation.isSuccess ? (
+                      <p className="text-muted-foreground text-xs">
+                        Sync queued — check back shortly.
+                      </p>
+                    ) : (
+                      <p className="text-muted-foreground text-xs">
+                        Fetches new activity from GitHub since the last sync.
+                      </p>
+                    )}
+                  </div>
                   {syncMutation.isError && (
                     <p className="text-destructive text-xs">
                       {syncMutation.error instanceof ApiError
