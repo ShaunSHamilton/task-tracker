@@ -1,7 +1,9 @@
 use anyhow::{anyhow, Context, Result};
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, NaiveDate, Utc};
 use reqwest::{Client, Response};
 use serde::Deserialize;
+
+use super::normalize::{self, NormalizedEvent};
 
 #[derive(Debug, Deserialize)]
 pub struct RawEvent {
@@ -87,5 +89,44 @@ impl GithubClient {
             .context("parsing GitHub Events API response")?;
 
         Ok(events)
+    }
+
+    /// Fetch all events within a date range by paginating the Events API.
+    /// Events are returned newest-first so we stop as soon as we hit an event
+    /// older than `period_start`. GitHub caps history at 10 pages (1000 events).
+    pub async fn fetch_events_for_period(
+        &self,
+        username: &str,
+        period_start: NaiveDate,
+        period_end: NaiveDate,
+    ) -> Result<Vec<NormalizedEvent>> {
+        let mut results = Vec::new();
+
+        'pages: for page in 1u32..=10 {
+            let raw_events = self.fetch_events_page(username, page).await?;
+
+            if raw_events.is_empty() {
+                break;
+            }
+
+            for raw in &raw_events {
+                let date = raw.created_at.date_naive();
+                if date < period_start {
+                    break 'pages;
+                }
+                if date > period_end {
+                    continue;
+                }
+                if let Some(event) = normalize::normalize(raw) {
+                    results.push(event);
+                }
+            }
+
+            if raw_events.len() < 100 {
+                break;
+            }
+        }
+
+        Ok(results)
     }
 }

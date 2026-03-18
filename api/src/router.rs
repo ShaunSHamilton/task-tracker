@@ -16,10 +16,7 @@ use tower_http::{
 use crate::routes::{auth, exports, github, health, oauth, orgs, reports, share};
 use shared::{
     config::Config,
-    jobs::{
-        github_sync::GithubSyncJob, pdf_export::PdfExportJob,
-        report_generation::ReportGenerationJob,
-    },
+    jobs::{pdf_export::PdfExportJob, report_generation::ReportGenerationJob},
 };
 
 use crate::middleware::rate_limit;
@@ -29,7 +26,6 @@ pub struct AppState {
     pub db: PgPool,
     pub config: Config,
     pub http: Client,
-    pub github_sync_queue: RedisStorage<GithubSyncJob>,
     pub report_queue: RedisStorage<ReportGenerationJob>,
     pub pdf_export_queue: RedisStorage<PdfExportJob>,
 }
@@ -37,7 +33,6 @@ pub struct AppState {
 pub fn build(
     db: PgPool,
     config: Config,
-    github_sync_queue: RedisStorage<GithubSyncJob>,
     report_queue: RedisStorage<ReportGenerationJob>,
     pdf_export_queue: RedisStorage<PdfExportJob>,
 ) -> Router {
@@ -45,7 +40,6 @@ pub fn build(
         db,
         config,
         http: Client::new(),
-        github_sync_queue,
         report_queue,
         pdf_export_queue,
     };
@@ -73,10 +67,9 @@ pub fn build(
         .route("/auth/oauth/github/callback", get(oauth::github_callback))
         .route("/auth/oauth/google", get(oauth::google_initiate))
         .route("/auth/oauth/google/callback", get(oauth::google_callback))
-        // GitHub sync
+        // GitHub
         .route("/github/connect/start", post(github::connect_start))
         .route("/github/connect/callback", get(github::connect_callback))
-        .route("/github/sync", post(github::trigger_sync))
         .route("/github/status", get(github::status))
         // Reports
         .route("/reports", post(reports::create).get(reports::list))

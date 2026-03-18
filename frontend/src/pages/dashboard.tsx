@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,7 +7,6 @@ import { github, orgs, ApiError } from "@/lib/api";
 
 export function DashboardPage() {
   const { user, accessToken } = useAuth();
-  const queryClient = useQueryClient();
 
   const { data: ghStatus, isLoading: statusLoading } = useQuery({
     queryKey: ["github", "status"],
@@ -28,13 +27,6 @@ export function DashboardPage() {
     },
   });
 
-  const syncMutation = useMutation({
-    mutationFn: () => github.sync(accessToken!),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["github", "status"] });
-    },
-  });
-
   return (
     <div className="p-8">
       <div className="mx-auto max-w-5xl space-y-6">
@@ -50,58 +42,19 @@ export function DashboardPage() {
             <CardHeader>
               <CardTitle>GitHub</CardTitle>
               <CardDescription>
-                Pulls your recent commits, PRs, and reviews so they can be included in reports.
+                GitHub activity is fetched automatically when you generate a report.
               </CardDescription>
             </CardHeader>
             <CardContent>
               {statusLoading ? (
                 <p className="text-muted-foreground text-sm">Loading…</p>
               ) : ghStatus?.connected ? (
-                <div className="space-y-4">
-                  <div className="space-y-1 text-sm">
-                    <p>
-                      Connected as{" "}
-                      <span className="font-medium">
-                        @{ghStatus.connection.github_username}
-                      </span>
-                    </p>
-                    {ghStatus.connection.last_fetched_at ? (
-                      <p className="text-muted-foreground">
-                        Last synced:{" "}
-                        {new Date(
-                          ghStatus.connection.last_fetched_at
-                        ).toLocaleString()}
-                      </p>
-                    ) : (
-                      <p className="text-muted-foreground">Never synced</p>
-                    )}
-                  </div>
-                  <div className="space-y-1">
-                    <Button
-                      size="sm"
-                      onClick={() => syncMutation.mutate()}
-                      disabled={syncMutation.isPending}
-                    >
-                      {syncMutation.isPending ? "Queuing…" : "Sync now"}
-                    </Button>
-                    {syncMutation.isSuccess ? (
-                      <p className="text-muted-foreground text-xs">
-                        Sync queued — check back shortly.
-                      </p>
-                    ) : (
-                      <p className="text-muted-foreground text-xs">
-                        Fetches new activity from GitHub since the last sync.
-                      </p>
-                    )}
-                  </div>
-                  {syncMutation.isError && (
-                    <p className="text-destructive text-xs">
-                      {syncMutation.error instanceof ApiError
-                        ? syncMutation.error.message
-                        : "Failed to queue sync."}
-                    </p>
-                  )}
-                </div>
+                <p className="text-sm">
+                  Connected as{" "}
+                  <span className="font-medium">
+                    @{ghStatus.connection.github_username}
+                  </span>
+                </p>
               ) : (
                 <div className="space-y-3">
                   <p className="text-muted-foreground text-sm">

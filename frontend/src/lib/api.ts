@@ -74,7 +74,6 @@ export interface GithubConnection {
   github_username: string;
   scopes: string[];
   connected_at: string;
-  last_fetched_at: string | null;
 }
 
 export interface GithubStatusResponse {
@@ -245,9 +244,4 @@ export const github = {
       headers: bearer(token),
     }),
 
-  sync: (token: string) =>
-    request<{ queued: boolean }>("/github/sync", {
-      method: "POST",
-      headers: bearer(token),
-    }),
 };

@@ -137,41 +137,6 @@ pub async fn connect_callback(
     Ok((StatusCode::FOUND, headers))
 }
 
-// ─── Sync ─────────────────────────────────────────────────────────────────────
-
-/// Enqueue a GitHub sync job for the authenticated user.
-pub async fn trigger_sync(
-    State(state): State<AppState>,
-    auth: AuthUser,
-) -> Result<impl IntoResponse, ApiError> {
-    use apalis::prelude::Storage as _;
-
-    // Confirm the user has a github_connections row before queuing
-    let connected = sqlx::query_scalar!(
-        "SELECT EXISTS(SELECT 1 FROM github_connections WHERE user_id = $1)",
-        auth.user_id
-    )
-    .fetch_one(&state.db)
-    .await?
-    .unwrap_or(false);
-
-    if !connected {
-        return Err(AppError::BadRequest("GitHub account not connected".into()).into());
-    }
-
-    let job = shared::jobs::github_sync::GithubSyncJob {
-        user_id: auth.user_id,
-    };
-
-    let mut queue = state.github_sync_queue.clone();
-    queue
-        .push(job)
-        .await
-        .map_err(|e| anyhow::anyhow!("failed to enqueue sync job: {e}"))?;
-
-    Ok((StatusCode::ACCEPTED, Json(json!({ "queued": true }))))
-}
-
 // ─── Status ───────────────────────────────────────────────────────────────────
 
 /// Returns the current GitHub connection status for the authenticated user.
@@ -181,7 +146,8 @@ pub async fn status(
 ) -> Result<impl IntoResponse, ApiError> {
     let connection = sqlx::query_as!(
         shared::models::github_connection::GithubConnection,
-        "SELECT * FROM github_connections WHERE user_id = $1",
+        "SELECT id, user_id, github_user_id, github_username, access_token, scopes, connected_at
+         FROM github_connections WHERE user_id = $1",
         auth.user_id
     )
     .fetch_optional(&state.db)

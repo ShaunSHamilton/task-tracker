@@ -9,11 +9,7 @@ mod jobs;
 mod report;
 mod spaces;
 
-use shared::jobs::{
-    github_sync::GithubSyncJob,
-    pdf_export::PdfExportJob,
-    report_generation::ReportGenerationJob,
-};
+use shared::jobs::{pdf_export::PdfExportJob, report_generation::ReportGenerationJob};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -42,6 +38,7 @@ async fn main() -> anyhow::Result<()> {
     let report_state = Arc::new(jobs::report_generation::ReportWorkerState {
         pool: pool.clone(),
         anthropic: report::anthropic::AnthropicProvider::new(config.anthropic_api_key.clone()),
+        http: reqwest::Client::new(),
     });
 
     let pdf_state = Arc::new(jobs::pdf_export::PdfWorkerState {
@@ -52,19 +49,12 @@ async fn main() -> anyhow::Result<()> {
     let redis_conn = apalis_redis::connect(config.redis_url.clone())
         .await
         .context("connecting to Redis")?;
-    let github_storage = RedisStorage::<GithubSyncJob>::new(redis_conn.clone());
     let report_storage = RedisStorage::<ReportGenerationJob>::new(redis_conn.clone());
     let pdf_storage = RedisStorage::<PdfExportJob>::new(redis_conn);
 
     info!(env = %config.app_env, "starting worker");
 
     Monitor::new()
-        .register(
-            WorkerBuilder::new("github-sync-worker")
-                .data(pool.clone())
-                .backend(github_storage)
-                .build_fn(jobs::github_sync::handle),
-        )
         .register(
             WorkerBuilder::new("report-generation-worker")
                 .data(report_state)
